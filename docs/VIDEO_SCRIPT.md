@@ -31,7 +31,7 @@ npm run dev
 2. **Dry run once** and reset again before the real take: `.\.venv\Scripts\python scripts\demo_rehearsal.py --runs 1`, then `scripts\reset_demo.py` again.
 3. Two browser windows side by side: left **Sender** `http://localhost:5173/?demo#/send`, right **Guardian** `http://localhost:5173/#/guardian`. The `?demo` shows the one-click scenario buttons.
 4. Browser zoom 110 to 125%, light theme, a clean profile or a private window, all other tabs and notifications closed. Windows: **Win + Alt + R** (Game Bar) or OBS. Record at 1080p, microphone on, **no background music**.
-5. Keep the audio of the PayPal and AI vendors' *logos* off screen. Say "PayPal sandbox" and "an AI model"; the Devpost text names the tools.
+5. Keep vendor logos off screen. Say "PayPal sandbox" and "an AI model"; the Devpost text names the tools.
 
 If anything goes wrong mid-take, run `scripts\reset_demo.py` again and start over. Never record with a half-finished payment on screen.
 
