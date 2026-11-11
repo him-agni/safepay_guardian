@@ -15,7 +15,7 @@ Source: "SafePay Guardian: Full Build Spec" (Nov 9, 2026). This file is the plan
 | 5 Guardian screens | Wed AM | **Done Nov 9** | See "Phase 5 scope" | Both sides drive all three demo scenarios |
 | 6 Demo prep | Wed early PM | **Done Nov 9** | Seed/reset script, `demo/` messages, cached demo AI replies, fake-mode check, rehearse 3x | Clean run of all 3 scenarios on the real sandbox |
 | 6b Upgrades | Tue Nov 10 | In progress (1-6 done) | See "Phase 6b scope" (agreed Nov 9) | Items 1-4 done and re-rehearsed; 5-6 if time |
-| 7 Ship | Wed | Not started | README, secret scan, fresh-clone test, optional hosted no-keys demo on Render (only if time), video, Devpost submit | Submission shows as submitted |
+| 7 Ship | Wed Nov 11 | In progress | README (**done**), secret scan (**done**, 14 commits pushed Nov 10), fresh-clone test (**done**, PowerShell, Nov 11), video script ([VIDEO_SCRIPT.md](VIDEO_SCRIPT.md), **done**); still to do: record and upload the video, Devpost text and submit. Hosting a demo: **decided against** before the deadline (needs per-visitor isolation) | Submission shows as submitted |
 | 8 Buffer | Thu AM | — | Fixes only; stop by noon Central | |
 
 **Cut order** if something slips (cut from the top): screenshot analysis, Insights cards, scam-pattern retrieval, AG Grid (use a plain table). If Ask the payer is cut, demo 3 goes straight to "guardian declines".
