@@ -4,6 +4,18 @@ Newest first. Modes: **sandbox + Gemini** (real PayPal sandbox, live AI), **demo
 
 ---
 
+## 2026-12-22 · Public demo · The live Render deployment, played in a real browser
+
+- **Run by:** Claude, against https://safepay-guardian-demo.onrender.com/ (Render free plan, Docker, deployed by Himani from the `render.yaml` Blueprint at commit `936a469`, with no environment variables added). The same Playwright script as the Docker run, in installed Chrome.
+- **Health:** `/api/health` answered `public_demo: true`, fake PayPal, AI replayed from stored replies (`gemini-3.1-flash-lite`), 2-minute hold.
+- **Behind HTTPS:** the workspace cookie now carries `Secure` as well as `HttpOnly` and `SameSite=Lax`, which the local runs could not show; the page has `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin` and `Cache-Control: no-cache`.
+- **Browser, 24 checks passed:** all six scenarios to their end state with stored AI replies and the right guide at each step (the fake-approval hold ran out after 2 minutes and the payment was cancelled); the three example activity questions answered, and an unstored one explained; a screenshot that is not the demo's refused; a second visitor could not open or see the first visitor's payments; the scenario page on a phone-sized screen; no page errors.
+- **Screenshots:** [home](screenshots/2026-12-22-live-home.png), [scenarios on a phone](screenshots/2026-12-22-live-scenarios-phone.png), [gift-card scam, guardian](screenshots/2026-12-22-live-gift-card-guardian.png), [fake approval timed out](screenshots/2026-12-22-live-fake-approval-expired.png).
+- **Not measured:** the wake-up time after the free server sleeps (it was already awake). Render documents it as up to about a minute; the README says 30-50 seconds.
+- **Verdict:** Pass.
+
+---
+
 ## 2026-12-22 · Public demo · The Docker image, played in a real browser
 
 - **Run by:** Claude. `docker build -t safepay-demo .` from the committed tree (Docker Desktop, engine 29.10.2), then `docker run -e PORT=10000 -p 8020:10000 safepay-demo`, as Render runs it. The same Playwright script in installed Chrome, now with checks for the activity questions and the screenshot refusal.
@@ -12,7 +24,7 @@ Newest first. Modes: **sandbox + Gemini** (real PayPal sandbox, live AI), **demo
 - **Browser, 24 checks passed:** all six scenarios to their end state with stored AI replies and the right guide at each step (including the fake-approval hold running out after 2 minutes); the three example questions under "Ask about your activity" each answered from a stored reply, and an unstored one explained that the live AI is off; a screenshot that is not the demo's was refused with a plain explanation; a second visitor could not open or see the first visitor's payments; no page errors.
 - **Server log:** only 200, 201 and 304 responses, apart from the refused screenshot (422) and the second visitor's "not found" (404) that the script provoked.
 - **Screenshot:** [activity questions](screenshots/2026-12-22-docker-activity-ask.png).
-- **Not tested yet:** the deployment on Render.
+- **Not tested yet:** the deployment on Render (tested in the entry above).
 - **Verdict:** Pass.
 
 ---
