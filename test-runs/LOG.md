@@ -4,10 +4,31 @@ Newest first. Modes: **sandbox + Gemini** (real PayPal sandbox, live AI), **demo
 
 ---
 
+## 2026-12-22 · Public demo · All six scenarios in a real browser, two visitors
+
+- **Run by:** Claude. The backend in public-demo mode on this laptop with the settings the Dockerfile uses (`PUBLIC_DEMO=true`, fake PayPal, `AI_PROVIDER=replay` from `demo/ai-cache`, 2-minute hold, `FRONTEND_DIST=frontend/dist`, every key blanked), serving the production build on port 8010. Driven by a Playwright script in installed Chrome, clicking as a visitor would.
+- **No keys:** with the real `.env` (sandbox keys and a Gemini key) and `PUBLIC_DEMO=true`, the app refused to start and named each key that must be empty.
+- **Home and scenario page:** the public-demo banner shows; "Try six scenarios" opens the scenario page with six cards (also checked on a 390 px phone).
+- **The six scenarios, each started from its card, AI replies all stored (no "rules only" banner):**
+  - Everyday gift: sent at once, guide "Scenario complete".
+  - New contractor: Medium warning; the guide says to send it; "Yes, send it" sent it.
+  - Gift-card scam: held; the sender's guide points to the guardian; the guardian's guide says decline; "Decline and void" voided it.
+  - Polite bank screenshot: the screenshot was read; held with no rule firing; the guardian asked a question, the sender replied, the guardian declined it.
+  - "Mum, new phone": held; the sender pressed "Cancel this payment" herself.
+  - Fake approval: held, with the fake "system notice" reported as manipulation; left alone, the 2-minute hold ran out and it was declined.
+- **Two visitors:** a second browser profile got "not found" for the first visitor's payment and an empty queue.
+- **Also:** 225 backend tests (including all six scenarios replayed in reverse order and then in order on the same settings), 80 frontend tests, `npm run build` and `oxlint` clean, no page errors in the browser.
+- **Screenshots:** [home](screenshots/2026-12-22-hosted-home.png), [scenarios](screenshots/2026-12-22-hosted-scenarios.png), [scenarios on a phone](screenshots/2026-12-22-hosted-scenarios-phone.png), [everyday gift sent](screenshots/2026-12-22-hosted-everyday-sent.png), [gift-card scam, guardian](screenshots/2026-12-22-hosted-gift-card-guardian.png), [polite bank declined](screenshots/2026-12-22-hosted-bank-declined-guardian.png), [new phone cancelled](screenshots/2026-12-22-hosted-new-phone-cancelled.png), [fake approval held](screenshots/2026-12-22-hosted-fake-approval-held.png), [fake approval timed out](screenshots/2026-12-22-hosted-fake-approval-expired.png).
+- **Not tested yet:** the Docker image itself (Docker Desktop was not running) and the deployment on Render.
+- **Verdict:** Pass.
+
+---
+
 ## 2026-11-11 · Judge setup · Fresh clone, README steps in PowerShell
 
 - **Run by:** Claude. A brand-new `git clone` of the committed repo into an empty folder (no `.env`, no `data/`, no `node_modules`), then the README's **Windows PowerShell** steps in a real PowerShell, on ports 8010 and 5180 because 8000 and 5173 were in use by running apps.
-- **Install:** `python -m venv .venv`, `pip install -r backendequirements.txt` and `npm install` all succeeded from nothing (62 npm packages, about 5 s).
+- **Install:** `python -m venv .venv`, `pip install -r backend
+equirements.txt` and `npm install` all succeeded from nothing (62 npm packages, about 5 s).
 - **Run:** the judge-mode backend (`PAYPAL_MODE=fake`, `AI_PROVIDER=replay`) started; `reset_demo.py` seeded 3 payees and 7 past payments; the web app started. `/health` reported fake PayPal, replayed AI, `sandbox_only: true`. The home page loaded with no console errors.
 - **Inside the clone:** 206 backend tests, 75 frontend tests, `npm run build` and `oxlint` clean; the cached evaluation ran offline (16 of 16 cases).
 - **The judge flow in a browser:** the Demo mode buttons filled each scenario. Scenario 1: "This payment is on hold", High, guardian decline gave "Payment not captured, authorization voided. You declined it." Scenario 2: the Medium warning, then "Payment completed." after the sender confirmed. Scenario 3: the screenshot was read (3 messages), "This payment is on hold", High, no "rules only" banner (the stored replies matched), guardian decline as above.
