@@ -172,6 +172,15 @@ HOLD_TIMEOUT_SECONDS=20 SWEEPER_INTERVAL_SECONDS=2 DATABASE_PATH=data/smoke.db \
 The app refuses to start in sandbox mode unless the PayPal address is a PayPal sandbox host. `.env` is git-ignored and is never read by the tests.
 </details>
 
+### Run the public demo with Docker
+
+The [live demo](https://safepay-guardian-demo.onrender.com/) runs from the `Dockerfile` in this repo. It packs the built React app and the FastAPI server into one image, with a simulated PayPal and stored AI answers, so the image holds no keys (it refuses to start if one is set). To run the same image on your own machine:
+
+```bash
+docker build -t safepay-demo .
+docker run -p 8000:8000 safepay-demo     # then open http://localhost:8000
+```
+
 ---
 
 ## How it works
@@ -391,6 +400,7 @@ The safety tests run against an in-process fake PayPal with fault injection (los
 | **Guardian tools** | [AG Grid Community](https://www.ag-grid.com/) (Activity case log, status flashes, preset views, totals row, CSV export) and AG Charts Community (Insights) |
 | **AI** | Google Gemini 3.1 Flash-Lite, structured JSON |
 | **Payments** | PayPal Orders v2 and Payments v2, sandbox |
+| **Hosting** | Docker (one image: the built React app plus the FastAPI server), deployed on Render's free plan from `render.yaml` |
 
 ### Project layout
 
@@ -402,6 +412,7 @@ eval/          cases, held-out cases, runner, results, stored AI replies
 demo/          scenarios.json, runbook, stored AI replies, the made-up screenshot
 scripts/       sandbox_gate  api_smoke  demo_rehearsal  reset_demo
 docs/          BUILD_PLAN.md  HANDOFF.md  images/       test-runs/   dated test log and screenshots
+Dockerfile     the public demo image          render.yaml  how Render hosts it
 ```
 
 <details>
