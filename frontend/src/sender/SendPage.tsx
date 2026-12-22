@@ -2,9 +2,10 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { api, ApiError, type NewPayment } from '../api'
 import { ErrorNote } from '../components'
 import { amountProblem, cleanAmount, money, SCREENSHOT_TYPES, screenshotProblem, senderStatusWord, timeAgo } from '../format'
+import { loadHealth } from '../health'
 import { go, usePoll } from '../hooks'
 import { remember } from '../store'
-import { DEMO_SCENARIOS, isDemoMode, type DemoScenario } from './demoScenarios'
+import { DEMO_SCENARIOS, isDemoMode, linkPayment, takeQueuedScenario, type DemoScenario } from './demoScenarios'
 import { clearPending, loadPending, outcomeUnknown, savePending, type PendingSubmission } from './pending'
 import { attemptFor, type Attempt } from './submission'
 
@@ -85,6 +86,8 @@ export function SendPage() {
 
   const [shot, setShot] = useState<Shot | null>(null)
   const attempt = useRef<Attempt | null>(null)
+  // The scenario loaded into the form, so the payment it makes can show the demo guide
+  const [scenario, setScenario] = useState<DemoScenario | null>(null)
 
   // An attempt whose answer never arrived (kept in this tab so a refresh does not lose it)
   const [pending, setPending] = useState<PendingSubmission | null>(() => loadPending())
@@ -93,8 +96,7 @@ export function SendPage() {
   const [demo, setDemo] = useState(() => isDemoMode(null, window.location.search))
   useEffect(() => {
     let alive = true
-    api
-      .health()
+    loadHealth()
       .then((h) => alive && setDemo(isDemoMode(h, window.location.search)))
       .catch(() => {})
     return () => {
@@ -153,6 +155,7 @@ export function SendPage() {
   const loadScenario = async (sc: DemoScenario) => {
     setError(null)
     removeScreenshot()
+    setScenario(sc)
     setForm({ payee_name: sc.payee_name, amount: sc.amount, note: sc.note, message_text: sc.message_text })
     if (!sc.screenshot) return
     try {
@@ -162,6 +165,13 @@ export function SendPage() {
       setError(new Error('Could not load the demo screenshot. The message text was filled in instead.'))
     }
   }
+
+  // Arriving from the scenario page: fill in the chosen scenario
+  useEffect(() => {
+    const sc = takeQueuedScenario()
+    if (sc) void loadScenario(sc)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   /** Send the unfinished attempt again with its own key: the payment is returned if it was made, made once if not. */
   const checkPending = async () => {
@@ -208,6 +218,10 @@ export function SendPage() {
       const p = await api.createPayment(payment, attempt.current.key)
       attempt.current = null
       clearPending()
+      // still the scenario's payee and amount: show its guide (a hand-edited message only loses the stored AI reply)
+      if (scenario && payment.payee_name === scenario.payee_name && payment.amount === cleanAmount(scenario.amount)) {
+        linkPayment(p.id, scenario.id)
+      }
       remember(p)
       go(`/send/${p.id}`)
     } catch (err) {
@@ -248,8 +262,8 @@ export function SendPage() {
         )}
         {demo && (
           <div className="banner banner-info demo-box">
-            <strong>Demo mode.</strong> Load a prepared scenario, then press <em>Send for check</em>. After a reset, play
-            them in order: 1, 2, 3.
+            <strong>Demo mode.</strong> Load a prepared scenario, then press <em>Send for check</em>.{' '}
+            <a href="#/try">What each scenario shows</a>
             <ul className="demo-list">
               {DEMO_SCENARIOS.map((sc) => (
                 <li key={sc.id}>

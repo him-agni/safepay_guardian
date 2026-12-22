@@ -130,6 +130,7 @@ export interface Health {
   paypal: { mode: string; configured: boolean; reachable: boolean | null }
   ai: { provider: string; configured: boolean; model: string | null; reachable: boolean | null; mode: string }
   hold_timeout_seconds: number
+  public_demo?: boolean // the hosted demo: simulated PayPal, stored AI replies, a workspace per visitor
 }
 
 export type Action = 'confirm' | 'cancel' | 'approve' | 'decline' | 'retry'

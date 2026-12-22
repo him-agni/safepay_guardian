@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { DemoGuide } from '../demo/DemoGuide'
 import { api, ApiError } from '../api'
 import { AiBanner, ErrorNote, HighlightedText, MessageThread, RiskBadge, ScreenshotFigure } from '../components'
 import { categoryLabel, clockTime, duration, money, timeAgo } from '../format'
@@ -45,6 +46,7 @@ export function ReviewPage({ id }: { id: string }) {
         ← Back to the queue
       </a>
       <ErrorNote error={poll.error} />
+      <DemoGuide p={p} role="guardian" />
       <Overview p={p} />
       <Decision p={p} onUpdate={update} />
       <Evidence p={p} />

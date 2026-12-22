@@ -1829,3 +1829,99 @@ mark,
     transition: none !important;
   }
 }
+
+/* ---------- hosted public demo: banner, scenario cards, next-step guide ---------- */
+
+.public-banner {
+  background: var(--brand-soft);
+  border-bottom: 1px solid var(--brand-line);
+  color: var(--ink);
+  font-size: 0.95rem;
+}
+.public-banner-inner {
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 0.5rem 1rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem 1.25rem;
+}
+.public-banner-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1rem;
+  font-weight: 600;
+}
+
+.scenario-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  gap: 1.25rem;
+}
+.scenario-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+.scenario-card h2 {
+  margin: 0;
+  padding-right: 2.6rem;
+}
+.scenario-card p {
+  margin: 0;
+}
+.scenario-card .btn {
+  margin-top: auto;
+  align-self: flex-start;
+}
+.scenario-num {
+  position: absolute;
+  top: 1.2rem;
+  right: 1.2rem;
+  width: 2.2rem;
+  height: 2.2rem;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  background: var(--brand-soft);
+  color: var(--brand-strong);
+  border: 1px solid var(--brand-line);
+}
+.scenario-outcome {
+  padding-bottom: 0.4rem;
+}
+
+.demo-guide {
+  border: 2px dashed var(--brand-line);
+  background: var(--brand-soft);
+  border-radius: var(--radius-sm);
+  padding: 0.85rem 1.1rem;
+  display: grid;
+  gap: 0.4rem;
+  justify-items: start;
+}
+.demo-guide p {
+  margin: 0;
+}
+.demo-guide-label {
+  font-size: 0.85rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--eyebrow);
+}
+.demo-guide-done {
+  border-style: solid;
+  border-color: var(--low-ink);
+  background: var(--low-bg);
+}
+.demo-guide-done .demo-guide-label {
+  color: var(--low-ink);
+}

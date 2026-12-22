@@ -9,6 +9,7 @@ import {
   QuoteIcon,
   ShieldUpIcon,
 } from '../icons'
+import { useHealth } from '../health'
 import { Shield, Story } from './HeroScene'
 import { useCountUp, useInView, usePointerLook } from './motion'
 
@@ -88,6 +89,26 @@ function Section({ id, eyebrow, title, intro, center, children }: {
   )
 }
 
+/** Where to start. On the hosted demo the six ready-made scenarios come first. */
+function StartButtons() {
+  const publicDemo = useHealth()?.public_demo
+  return (
+    <div className="hero-actions">
+      {publicDemo && (
+        <a className="btn btn-primary" href="#/try">
+          Try six scenarios
+        </a>
+      )}
+      <a className={`btn ${publicDemo ? 'btn-secondary' : 'btn-primary'}`} href="#/send">
+        I am sending money
+      </a>
+      <a className="btn btn-secondary" href="#/guardian">
+        I am a guardian
+      </a>
+    </div>
+  )
+}
+
 function Hero() {
   const heroRef = useRef<HTMLElement>(null)
   const visualRef = useRef<HTMLDivElement>(null)
@@ -108,14 +129,7 @@ function Hero() {
         <p className="hero-lead">
           We check every payment and the message behind it. Risky ones wait for someone you trust.
         </p>
-        <div className="hero-actions">
-          <a className="btn btn-primary" href="#/send">
-            I am sending money
-          </a>
-          <a className="btn btn-secondary" href="#/guardian">
-            I am a guardian
-          </a>
-        </div>
+        <StartButtons />
         <p className="hero-note">Built on the PayPal sandbox: test money only.</p>
       </div>
 
@@ -360,14 +374,7 @@ export function HomePage() {
         <span className="drift d3" aria-hidden="true" />
         <h2 id="cta-title">See it for yourself</h2>
         <p>Send a scam message as the sender, then decide as the guardian.</p>
-        <div className="hero-actions">
-          <a className="btn btn-primary" href="#/send">
-            I am sending money
-          </a>
-          <a className="btn btn-secondary" href="#/guardian">
-            I am a guardian
-          </a>
-        </div>
+        <StartButtons />
       </section>
     </div>
   )

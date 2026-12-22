@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { DemoGuide } from '../demo/DemoGuide'
 import { api, ApiError } from '../api'
 import { AiBanner, ErrorNote, HighlightedText, MessageThread, RiskBadge, ScreenshotFigure } from '../components'
 import { duration, money, reasons, summaryRepeatsReasons } from '../format'
@@ -59,6 +60,7 @@ export function PaymentPage({ id }: { id: string }) {
         ← Send another payment
       </a>
       <ErrorNote error={poll.error} />
+      <DemoGuide p={p} role="sender" />
       <StatusCard p={p} busy={busy} onAct={act} actionError={actionError} onUpdate={update} />
     </div>
   )
