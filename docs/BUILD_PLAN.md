@@ -35,7 +35,7 @@ Source: "SafePay Guardian: Full Build Spec" (Nov 9, 2026). This file is the plan
 - Risk shown as a badge with a word and a colour (never colour alone). No numeric score on the sender side.
 - "AI check unavailable, rules only" banner whenever the assessment ran without the AI.
 - "Your recent payments" list so a held payment can be reopened.
-- Accessibility: base text 20px or larger, high contrast, buttons at least 48px tall, visible focus, status changes announced through `aria-live`.
+- Accessibility: base text 20px or larger (lowered to 17px on Dec 22, 2026, 16px on phones, because 20px felt oversized), high contrast, buttons at least 48px tall, visible focus, status changes announced through `aria-live`.
 - Tests: a unit test for the highlight segmentation (overlapping spans, offsets); `npm run build` type-checks.
 
 ### Phase 5 scope: guardian screens

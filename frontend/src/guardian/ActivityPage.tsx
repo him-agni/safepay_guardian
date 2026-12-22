@@ -67,10 +67,10 @@ ModuleRegistry.registerModules([
 // Same sizes in both modes; colours follow the app's light and dark tokens (index.css).
 const gridBase = {
   fontFamily: 'inherit',
-  fontSize: 16,
-  headerFontSize: 15,
-  rowHeight: 52,
-  headerHeight: 50,
+  fontSize: 14,
+  headerFontSize: 13,
+  rowHeight: 46,
+  headerHeight: 44,
   wrapperBorderRadius: 16,
 }
 const GRID_THEMES = {
