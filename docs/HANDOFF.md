@@ -2,6 +2,8 @@
 
 For whoever picks this up next, whether Himani or a fresh AI session: what exists, how to run and check it, what to watch out for, and what comes next. **Update this file at the end of every phase.** The plan itself (phases, decisions, design rules) is in [BUILD_PLAN.md](BUILD_PLAN.md).
 
+**Dec 21, 2026: the hackathon is over and a portfolio phase has started.** Current work: **a hosted demo with six scenarios, needing no keys** (about 11 h). Everything else is roadmap. The plan, and what the first-place entry did better, are in [PORTFOLIO_PLAN.md](PORTFOLIO_PLAN.md). Confirm its decisions and scenario list before coding.
+
 Last updated: Nov 10, 2026. Upgrades 1-6 and the animated Home page done (trademark-free demo, activity case log, screenshot reading, 69-case held-out evaluation, "Ask your activity", AG Charts on Insights); next is polish (BUILD_PLAN.md item 7), then shipping on Wed.
 
 ## Where things stand
