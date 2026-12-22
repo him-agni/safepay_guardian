@@ -56,10 +56,10 @@ The text in the new scenarios is our own, and never the winner's grandchild-in-j
 
 | Step | Work | Hours |
 |---|---|---|
-| H1 | **One service.** FastAPI serves the built frontend from the same origin, so no CORS is needed. On boot in demo mode it seeds Margaret's history. Add a `Dockerfile` and a Render `render.yaml` Blueprint: free tier, `PAYPAL_MODE=fake`, `AI_PROVIDER=replay`, `HOLD_TIMEOUT_SECONDS=120`. The server refuses to start in public-demo mode if any PayPal or Gemini key is set. | 2 |
+| H1 | **Done Dec 22, except building the Docker image locally (Docker Desktop was off).** **One service.** FastAPI serves the built frontend from the same origin, so no CORS is needed. On boot in demo mode it seeds Margaret's history. Add a `Dockerfile` and a Render `render.yaml` Blueprint: free tier, `PAYPAL_MODE=fake`, `AI_PROVIDER=replay`, `HOLD_TIMEOUT_SECONDS=120`. The server refuses to start in public-demo mode if any PayPal or Gemini key is set. | 2 |
 | H2 | **Scenario picker.** A "Try a scenario" page with six cards. Each card fills in the send form in one click and shows a one-line hint for the next step ("Now switch to the guardian and decline it"). A banner on every screen says: "Public demo: fake PayPal, stored AI replies. See the real-sandbox runs." | 3 |
 | H3 | **The three new scenarios.** Write them into `demo/scenarios.json`, store their AI replies in `demo/ai-cache/` (one live Gemini call each, made locally), and extend `scripts/demo_rehearsal.py` and the tests so all six play end to end in fake mode. Re-run both evaluation sets to show the engine is unchanged. | 2 |
-| H4 | **Visitors kept apart** (Decision A): each visitor gets their own workspace, so two people trying it at once never see each other's payments. | 2 |
+| H4 | **Done Dec 22** (`backend/app/workspaces.py`, 18 tests). **Visitors kept apart** (Decision A): each visitor gets their own workspace, so two people trying it at once never see each other's payments. | 2 |
 | H5 | **Hardening for a public server.** Screenshot upload accepts only the stored demo screenshot. Keep the existing rate limits, plus a cap on workspaces. Show a friendly "waking up, about 30 seconds" screen while the free tier starts. "Ask about your activity" only answers the stored questions. | 1 |
 | H6 | **Ship and check.** Deploy, play all six scenarios on a laptop and on a phone, put a "Try it live" link at the top of the README, and record the run with screenshots in `test-runs/LOG.md`. | 1 |
 | | **Total** | **11** |
