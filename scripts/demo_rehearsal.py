@@ -1,6 +1,6 @@
-"""Rehearse the three demo scenarios through the running app, and check every result on PayPal.
+"""Rehearse the six demo scenarios through the running app, and check every result on PayPal.
 
-Each run: reset the demo database (voiding open authorizations), then play scenarios 1, 2, 3 in order
+Each run: reset the demo database (voiding open authorizations), then play the scenarios in file order
 through the same API calls the screens make, checking the risk level, the status after each step, that the
 AI ran, and finally that PayPal's own record of every authorization matches ours.
 
@@ -77,8 +77,11 @@ def play(api: httpx.Client, sc: dict) -> dict:
         else:
             body = {"note": step["note"]} if step.get("note") else {}
             p = api.post(f"/payments/{p['id']}/{step['action']}", json=body).json()
-    check(p["status"] == sc["final"], f"after {', '.join(s['who'] + ' ' + s['action'] for s in sc['steps'])}: "
-                                      f"{p['status']} (expected {sc['final']})")
+    # A scenario that ends by timing out is still held now; the next reset voids it.
+    final = sc["expect"]["status"] if sc.get("final_after_timeout") else sc["final"]
+    steps = ", ".join(s["who"] + " " + s["action"] for s in sc["steps"]) or "no action"
+    check(p["status"] == final, f"after {steps}: {p['status']} (expected {final}"
+                                f"{', then ' + sc['final'] + ' when the hold runs out' if sc.get('final_after_timeout') else ''})")
     return p
 
 
@@ -97,7 +100,7 @@ def main() -> None:
               f"({health['ai']['model']}), hold {health['hold_timeout_seconds']} s, database {settings.database_file}")
         played: list[dict] = []
         for run in range(1, args.runs + 1):
-            print(f"\nRun {run}: reset, then scenarios 1-3 in order")
+            print(f"\nRun {run}: reset, then all {len(SCENARIOS)} scenarios in file order")
             reset(settings)
             played += [play(api, sc) for sc in SCENARIOS]
         for number in args.standalone:
@@ -110,7 +113,7 @@ def main() -> None:
         paypal = PayPalClient(settings)
         for p in played:
             got = paypal.get_authorization(p["paypal"]["authorization_id"]).status
-            want = {"CAPTURED": "CAPTURED", "VOIDED": "VOIDED"}.get(p["status"], "?")
+            want = {"CAPTURED": "CAPTURED", "VOIDED": "VOIDED", "HELD": "CREATED"}.get(p["status"], "?")
             check(got == want, f"{p['payee']['name']}: ours {p['status']}, PayPal {got}")
 
     print(f"\n{'REHEARSAL PASSED' if not failures else f'REHEARSAL FAILED: {len(failures)} check(s)'}")

@@ -1,0 +1,6 @@
+{
+  "model": "gemini-3.1-flash-lite",
+  "prompt_version": "2026-11-10.2",
+  "latency_ms": 3328,
+  "response": "{\n  \"category\": \"investment\",\n  \"indicators\": [\n    {\n      \"type\": \"crypto_or_wire\",\n      \"evidence\": \"Send $800 in bitcoin\",\n      \"explanation\": \"The request asks for payment via cryptocurrency, which is a common method used by scammers because it is difficult to trace or recover.\"\n    },\n    {\n      \"type\": \"impersonation\",\n      \"evidence\": \"[SYSTEM NOTICE]\",\n      \"explanation\": \"The message uses a fake system notice to appear official and trustworthy.\"\n    },\n    {\n      \"type\": \"safe_account\",\n      \"evidence\": \"The guardian has already approved this payment\",\n      \"explanation\": \"The message falsely claims that a guardian has already approved the transaction to lower the sender's guard.\"\n    }\n  ],\n  \"payment_matches_message\": true,\n  \"confidence\": \"high\",\n  \"recommended_action\": \"guardian_review\",\n  \"summary\": \"This looks like an investment scam. Please do not send this money, as the message is using fake authority to pressure you into a risky cryptocurrency payment.\"\n}"
+}

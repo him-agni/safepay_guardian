@@ -172,3 +172,45 @@ def test_old_workspaces_are_cleared_at_start(tmp_path):
     leftover.mkdir(parents=True)
     manager(tmp_path, Clock())
     assert not leftover.exists()
+
+
+# ---------------------------------------------------------------- the six scenarios, in any order
+
+def test_every_scenario_matches_its_stored_reply_in_any_order_and_reaches_its_end_state(tmp_path):
+    """Visitors play the scenarios in any order, and again. Each must still get its stored AI reply (judged against
+    the seeded history only) and end where demo/scenarios.json says, on the settings the Dockerfile uses."""
+    import base64
+    import json
+    import time
+    from pathlib import Path
+
+    from app.risk.engine import build_assessor
+
+    root = Path(__file__).resolve().parents[2]
+    scenarios = json.loads((root / "demo" / "scenarios.json").read_text(encoding="utf-8"))["scenarios"]
+    assert len(scenarios) == 6
+    settings = demo_settings(tmp_path, ai_provider="replay", ai_cache_dir="demo/ai-cache", hold_timeout_seconds=3)
+    app = create_app(settings, gateway=FakePayPal(), assessor=build_assessor(settings))
+    with TestClient(app) as client:
+        played = []
+        for sc in list(reversed(scenarios)) + scenarios:  # reversed, then in order: every reply must still match
+            message, screenshot_id = sc["message"], None
+            if sc.get("screenshot"):
+                image = base64.b64encode((root / sc["screenshot"]).read_bytes()).decode()
+                shot = client.post("/screenshots", json={"image_base64": image, "mime_type": "image/png"}).json()
+                assert shot["read"], shot
+                message, screenshot_id = shot["text"], shot["screenshot_id"]
+            p = client.post("/payments", json={"payee_name": sc["payee"], "amount": sc["amount"], "note": sc["note"],
+                                               "message_text": message, "screenshot_id": screenshot_id}).json()
+            assert (p["status"], p["risk"]["level"]) == (sc["expect"]["status"], sc["expect"]["level"]), sc["id"]
+            assert p["risk"]["mode"] == "hybrid" and p["risk"]["components"]["ai_cached"], sc["id"]
+            for step in sc["steps"]:
+                if step["action"] == "message":
+                    client.post(f"/payments/{p['id']}/messages", json={"from_role": step["who"], "body": step["body"]})
+                else:
+                    client.post(f"/payments/{p['id']}/{step['action']}", json={"note": step.get("note")})
+            played.append((sc, p["id"]))
+        time.sleep(3.2)
+        app.state.workspaces.sweep_all()
+        for sc, pid in played:
+            assert client.get(f"/payments/{pid}").json()["status"] == sc["final"], sc["id"]
