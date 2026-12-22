@@ -4,6 +4,19 @@ Newest first. Modes: **sandbox + Gemini** (real PayPal sandbox, live AI), **demo
 
 ---
 
+## 2026-12-22 · Public demo · The Docker image, played in a real browser
+
+- **Run by:** Claude. `docker build -t safepay-demo .` from the committed tree (Docker Desktop, engine 29.10.2), then `docker run -e PORT=10000 -p 8020:10000 safepay-demo`, as Render runs it. The same Playwright script in installed Chrome, now with checks for the activity questions and the screenshot refusal.
+- **The image:** 257 MB; no `.env` anywhere in it; no PayPal, Gemini or card values in its environment (the only match for "key" is the Python base image's public `GPG_KEY`); runs as the non-root user `safepay`; uvicorn listened on the `PORT` it was given.
+- **Health:** `public_demo: true`, fake PayPal, AI replayed from stored replies, 2-minute hold. The page answered with `X-Frame-Options: DENY`, `Cache-Control: no-cache` and an HttpOnly, SameSite=Lax workspace cookie (`Secure` is added behind HTTPS).
+- **Browser, 24 checks passed:** all six scenarios to their end state with stored AI replies and the right guide at each step (including the fake-approval hold running out after 2 minutes); the three example questions under "Ask about your activity" each answered from a stored reply, and an unstored one explained that the live AI is off; a screenshot that is not the demo's was refused with a plain explanation; a second visitor could not open or see the first visitor's payments; no page errors.
+- **Server log:** only 200, 201 and 304 responses, apart from the refused screenshot (422) and the second visitor's "not found" (404) that the script provoked.
+- **Screenshot:** [activity questions](screenshots/2026-12-22-docker-activity-ask.png).
+- **Not tested yet:** the deployment on Render.
+- **Verdict:** Pass.
+
+---
+
 ## 2026-12-22 · Public demo · All six scenarios in a real browser, two visitors
 
 - **Run by:** Claude. The backend in public-demo mode on this laptop with the settings the Dockerfile uses (`PUBLIC_DEMO=true`, fake PayPal, `AI_PROVIDER=replay` from `demo/ai-cache`, 2-minute hold, `FRONTEND_DIST=frontend/dist`, every key blanked), serving the production build on port 8010. Driven by a Playwright script in installed Chrome, clicking as a visitor would.
