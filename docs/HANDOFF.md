@@ -2,7 +2,7 @@
 
 For whoever picks this up next, whether Himani or a fresh AI session: what exists, how to run and check it, what to watch out for, and what comes next. **Update this file at the end of every phase.** The plan itself (phases, decisions, design rules) is in [BUILD_PLAN.md](BUILD_PLAN.md).
 
-**Dec 21, 2026: the hackathon is over and a portfolio phase has started.** Current work: **a hosted demo with six scenarios, needing no keys** (about 11 h). Everything else is roadmap. The plan, and what the first-place entry did better, are in [PORTFOLIO_PLAN.md](PORTFOLIO_PLAN.md). Confirm its decisions and scenario list before coding.
+**Dec 21, 2026: the hackathon is over and a portfolio phase has started.** Current work: **a hosted demo with six scenarios, needing no keys** (about 11 h). Everything else is roadmap. **Status Dec 22:** built and tested (public-demo mode with a workspace per visitor, six scenarios with stored replies, scenario page and guides, hardening, Docker image played in a browser; see `test-runs/LOG.md`). Left: push to GitHub and deploy on Render (needs Himani), then put the live link in the README and re-run the browser check against it. The plan, and what the first-place entry did better, are in [PORTFOLIO_PLAN.md](PORTFOLIO_PLAN.md). Confirm its decisions and scenario list before coding.
 
 Last updated: Nov 10, 2026. Upgrades 1-6 and the animated Home page done (trademark-free demo, activity case log, screenshot reading, 69-case held-out evaluation, "Ask your activity", AG Charts on Insights); next is polish (BUILD_PLAN.md item 7), then shipping on Wed.
 
@@ -53,6 +53,15 @@ DATABASE_PATH=data/demo.db .venv/Scripts/python scripts/demo_rehearsal.py --runs
 
 # Judge mode: no keys (fake PayPal + stored AI replies)
 cd backend && PAYPAL_MODE=fake AI_PROVIDER=replay AI_CACHE_DIR=demo/ai-cache DATABASE_PATH=data/judge.db   ../.venv/Scripts/python -m uvicorn app.main:create_app --factory --port 8000
+
+# Public demo (what Render runs): the Docker image, a workspace per visitor, no keys -> http://localhost:8000
+docker build -t safepay-demo . && docker run --rm -e PORT=8000 -p 8000:8000 safepay-demo
+# The same without Docker (keys from .env must be blanked, or public-demo mode refuses to start):
+cd frontend && npm run build && cd ../backend && PUBLIC_DEMO=true PAYPAL_MODE=fake AI_PROVIDER=replay AI_CACHE_DIR=demo/ai-cache \
+  HOLD_TIMEOUT_SECONDS=120 FRONTEND_DIST=frontend/dist WORKSPACE_DIR=data/ws-local PAYPAL_CLIENT_ID= PAYPAL_CLIENT_SECRET= \
+  SANDBOX_CARD_NUMBER= SANDBOX_CARD_SECURITY_CODE= GEMINI_API_KEY= ../.venv/Scripts/python -m uvicorn app.main:create_app --factory --port 8010
+# Store Gemini's reply for a new demo scenario (live call, needs GEMINI_API_KEY), in the state the public demo asks for it
+PYTHONIOENCODING=utf-8 .venv/Scripts/python scripts/record_demo_replies.py --only <scenario-id>
 
 # Evaluation: offline from committed replies, or live
 PYTHONIOENCODING=utf-8 .venv/Scripts/python eval/run_eval.py --cached
