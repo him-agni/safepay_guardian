@@ -1,0 +1,28 @@
+# Secrets: never in the image
+.env
+.env.*
+!.env.example
+
+# Local environments, data and build output
+.venv
+venv
+**/__pycache__
+**/*.py[cod]
+.pytest_cache
+data
+**/*.db
+**/*.db-*
+uploads
+frontend/node_modules
+frontend/dist
+
+# Not needed by the demo image
+.git
+.vscode
+.idea
+docs
+eval
+test-runs
+scripts
+backend/tests
+*.log

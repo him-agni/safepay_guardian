@@ -1,0 +1,10 @@
+# Render Blueprint for the public demo (fake PayPal, stored AI replies, no keys).
+# Every setting lives in the Dockerfile, so the image runs the same on Render and on a laptop.
+# Never add PayPal or Gemini keys here: the app refuses to start in PUBLIC_DEMO mode if any is set.
+services:
+  - type: web
+    name: safepay-guardian-demo
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
