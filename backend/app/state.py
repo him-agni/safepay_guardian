@@ -418,16 +418,21 @@ class PaymentService:
                             (db.SENDER_ID, name, name.lower(), payee_email, db.iso(db.utcnow())),
                         )
                         payee = conn.execute("SELECT * FROM payees WHERE id = ?", (cur.lastrowid,)).fetchone()
+            # The public demo judges every payment against Margaret's seeded history only, so each scenario sees
+            # the same context (and matches its stored AI reply) in whatever order a visitor plays them.
+            seed_only = " AND is_seed = 1" if self.settings.public_demo else ""
             history = [
                 r["amount_cents"]
                 for r in conn.execute(
-                    "SELECT amount_cents FROM payments WHERE sender_id = ? AND status = 'CAPTURED'", (db.SENDER_ID,)
+                    "SELECT amount_cents FROM payments WHERE sender_id = ? AND status = 'CAPTURED'" + seed_only,
+                    (db.SENDER_ID,),
                 )
             ]
             payee_count = 0
             if payee is not None:
                 payee_count = conn.execute(
-                    "SELECT COUNT(*) FROM payments WHERE payee_id = ? AND status = 'CAPTURED'", (payee["id"],)
+                    "SELECT COUNT(*) FROM payments WHERE payee_id = ? AND status = 'CAPTURED'" + seed_only,
+                    (payee["id"],),
                 ).fetchone()[0]
         trusted = bool(payee["trusted"]) if payee is not None else False
         ctx = PaymentContext(
