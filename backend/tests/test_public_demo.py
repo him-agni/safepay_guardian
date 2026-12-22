@@ -1,0 +1,174 @@
+"""The hosted public demo: no keys allowed, a workspace per visitor, idle clean-up, and serving the frontend."""
+
+from __future__ import annotations
+
+import pytest
+from fastapi.testclient import TestClient
+from pydantic import ValidationError
+
+from app import demo
+from app.main import create_app
+from app.paypal import FakePayPal
+from app.workspaces import COOKIE, EVICT_WHEN_FULL_AFTER_SECONDS, WorkspaceManager
+
+from .conftest import FixedAssessor, make_settings
+
+
+def demo_settings(tmp_path, **overrides):
+    values = {"public_demo": True, "workspace_dir": str(tmp_path / "workspaces"), "ai_provider": "none", **overrides}
+    return make_settings(tmp_path, **values)
+
+
+def demo_app(tmp_path, risk=None, **overrides):
+    return create_app(demo_settings(tmp_path, **overrides), gateway=FakePayPal(), assessor=risk or FixedAssessor("high"))
+
+
+def pay(client, payee="Officer Collins", amount="500.00"):
+    resp = client.post("/payments", json={"payee_name": payee, "amount": amount})
+    assert resp.status_code == 201, resp.text
+    return resp.json()
+
+
+# ---------------------------------------------------------------- no keys on a public server
+
+@pytest.mark.parametrize("override", [
+    {"paypal_mode": "sandbox"},
+    {"ai_provider": "gemini"},
+    {"paypal_client_id": "abc"},
+    {"paypal_client_secret": "abc"},
+    {"sandbox_card_number": "4111111111111111"},
+    {"gemini_api_key": "abc"},
+])
+def test_public_demo_refuses_keys_and_live_services(tmp_path, override):
+    with pytest.raises(ValidationError, match="PUBLIC_DEMO refuses"):
+        demo_settings(tmp_path, **override)
+
+
+def test_public_demo_allows_fake_paypal_with_stored_ai_replies(tmp_path):
+    settings = demo_settings(tmp_path, ai_provider="replay", ai_cache_dir="demo/ai-cache")
+    assert settings.public_demo and settings.sandbox_only
+
+
+# ---------------------------------------------------------------- one workspace per visitor
+
+def test_visitors_never_see_each_others_payments(tmp_path):
+    app = demo_app(tmp_path)
+    with TestClient(app) as alice, TestClient(app) as bob:
+        held = pay(alice)
+        assert held["status"] == "HELD"
+        assert held["id"] in [p["id"] for p in alice.get("/payments").json()["payments"]]
+        assert held["id"] not in [p["id"] for p in bob.get("/payments").json()["payments"]]
+        # Bob cannot read or decide Alice's payment, even knowing its id.
+        assert bob.get(f"/payments/{held['id']}").status_code == 404
+        assert bob.post(f"/payments/{held['id']}/approve").status_code == 404
+        assert alice.get(f"/payments/{held['id']}").json()["status"] == "HELD"
+        assert len(app.state.workspaces) == 2
+
+
+def test_each_workspace_starts_with_margarets_history(tmp_path):
+    with TestClient(demo_app(tmp_path)) as client:
+        rows = client.get("/payments").json()["payments"]
+        assert len(rows) == len(demo.SEED_PAYMENTS) and all(r["is_seed"] for r in rows)
+
+
+def test_cookie_is_http_only_and_reused(tmp_path):
+    app = demo_app(tmp_path)
+    with TestClient(app) as client:
+        first = client.get("/payments")
+        assert COOKIE in first.cookies
+        assert "httponly" in first.headers["set-cookie"].lower()
+        assert "samesite=lax" in first.headers["set-cookie"].lower()
+        second = client.get("/payments")
+        assert "set-cookie" not in second.headers  # the same workspace, no new id
+        assert len(app.state.workspaces) == 1
+
+
+def test_a_forged_or_unknown_cookie_gets_a_fresh_workspace(tmp_path):
+    app = demo_app(tmp_path)
+    with TestClient(app) as alice:
+        held = pay(alice)
+        stolen_token = alice.cookies[COOKIE].split(".")[0]
+        for forged in (f"{stolen_token}.{'0' * 24}", "../../etc", "x" * 49):
+            with TestClient(app, cookies={COOKIE: forged}) as mallory:
+                resp = mallory.get(f"/payments/{held['id']}")
+                assert resp.status_code == 404
+                assert resp.cookies.get(COOKIE) not in (None, forged)
+
+
+def test_api_is_also_served_under_api_prefix_with_the_frontend(tmp_path):
+    dist = tmp_path / "dist"
+    dist.mkdir()
+    (dist / "index.html").write_text("<!doctype html><title>SafePay</title>", encoding="utf-8")
+    with TestClient(demo_app(tmp_path, frontend_dist=str(dist))) as client:
+        page = client.get("/")
+        assert page.status_code == 200 and "SafePay" in page.text
+        assert client.get("/api/health").json()["public_demo"] is True
+        held = pay(client)
+        assert client.get(f"/api/payments/{held['id']}").json()["id"] == held["id"]
+
+
+def test_health_reports_public_demo(tmp_path):
+    with TestClient(demo_app(tmp_path)) as client:
+        assert client.get("/health").json()["public_demo"] is True
+
+
+# ---------------------------------------------------------------- clean-up and limits
+
+class Clock:
+    def __init__(self) -> None:
+        self.now = 1000.0
+
+    def __call__(self) -> float:
+        return self.now
+
+
+def manager(tmp_path, clock, **overrides) -> WorkspaceManager:
+    return WorkspaceManager(demo_settings(tmp_path, **overrides), FixedAssessor("high"), clock=clock)
+
+
+def test_idle_workspaces_are_deleted_with_their_files(tmp_path):
+    clock = Clock()
+    spaces = manager(tmp_path, clock, workspace_idle_seconds=3600)
+    wid = spaces.new_id()
+    folder = spaces.get(wid).db_path.parent
+    assert folder.exists()
+    clock.now += 3601
+    spaces.sweep_all()
+    assert len(spaces) == 0 and not folder.exists()
+
+
+def test_a_full_demo_refuses_new_visitors_until_someone_goes_quiet(tmp_path):
+    clock = Clock()
+    spaces = manager(tmp_path, clock, max_workspaces=1)
+    spaces.get(spaces.new_id())
+    with pytest.raises(Exception, match="busy"):
+        spaces.get(spaces.new_id())
+    clock.now += EVICT_WHEN_FULL_AFTER_SECONDS + 1
+    spaces.get(spaces.new_id())
+    assert len(spaces) == 1
+
+
+def test_a_full_demo_answers_503(tmp_path):
+    app = demo_app(tmp_path, max_workspaces=1)
+    with TestClient(app) as alice, TestClient(app) as bob:
+        pay(alice)
+        resp = bob.get("/payments")
+        assert resp.status_code == 503 and resp.json()["error"] == "demo_busy"
+
+
+def test_sweeper_voids_timed_out_holds_in_every_workspace(tmp_path):
+    app = demo_app(tmp_path, hold_timeout_seconds=1)
+    with TestClient(app) as alice, TestClient(app) as bob:
+        a, b = pay(alice), pay(bob)
+        import time
+        time.sleep(1.2)
+        app.state.workspaces.sweep_all()
+        assert alice.get(f"/payments/{a['id']}").json()["status"] == "EXPIRED"
+        assert bob.get(f"/payments/{b['id']}").json()["status"] == "EXPIRED"
+
+
+def test_old_workspaces_are_cleared_at_start(tmp_path):
+    leftover = tmp_path / "workspaces" / "abc"
+    leftover.mkdir(parents=True)
+    manager(tmp_path, Clock())
+    assert not leftover.exists()

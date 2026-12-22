@@ -65,6 +65,13 @@ class Settings(BaseSettings):
     rate_limit_ai_checks: int = Field(20, ge=0)  # POST /assess and POST /activity/ask
     rate_limit_messages: int = Field(30, ge=0)  # POST /payments/{id}/messages
 
+    # Public demo (hosted, no keys): every visitor gets a workspace of their own, seeded with Margaret's history
+    public_demo: bool = False
+    workspace_dir: str = "data/workspaces"  # one folder per visitor; emptied when the server starts
+    workspace_idle_seconds: float = Field(3600.0, gt=0)  # a workspace nobody has used for this long is deleted
+    max_workspaces: int = Field(200, ge=1)
+    frontend_dist: str = ""  # serve the built frontend from this folder (one service, same origin, no CORS)
+
     @field_validator("sandbox_card_expiry")
     @classmethod
     def _normalise_expiry(cls, value: str) -> str:
@@ -91,6 +98,28 @@ class Settings(BaseSettings):
                 "PAYPAL_BASE_URL must be the PayPal sandbox (https://api-m.sandbox.paypal.com). "
                 "This app only moves test money, so it refuses to talk to any other PayPal address."
             )
+        return self
+
+    @model_validator(mode="after")
+    def _public_demo_has_no_keys(self) -> "Settings":
+        """A public server never holds a key: the hosted demo runs on the fake PayPal and stored AI replies."""
+        if not self.public_demo:
+            return self
+        problems = []
+        if self.paypal_mode != "fake":
+            problems.append("PAYPAL_MODE must be fake")
+        if self.ai_provider not in ("replay", "none"):
+            problems.append("AI_PROVIDER must be replay or none")
+        secrets = {
+            "PAYPAL_CLIENT_ID": self.paypal_client_id,
+            "PAYPAL_CLIENT_SECRET": self.paypal_client_secret.get_secret_value(),
+            "SANDBOX_CARD_NUMBER": self.sandbox_card_number.get_secret_value(),
+            "SANDBOX_CARD_SECURITY_CODE": self.sandbox_card_security_code.get_secret_value(),
+            "GEMINI_API_KEY": self.gemini_api_key.get_secret_value(),
+        }
+        problems += [f"{name} must be empty" for name, value in secrets.items() if value]
+        if problems:
+            raise ValueError("PUBLIC_DEMO refuses to start with keys or live services: " + "; ".join(problems))
         return self
 
     @property
@@ -128,6 +157,18 @@ class Settings(BaseSettings):
     @property
     def upload_path(self) -> Path:
         path = Path(self.upload_dir)
+        return path if path.is_absolute() else REPO_ROOT / path
+
+    @property
+    def workspace_path(self) -> Path:
+        path = Path(self.workspace_dir)
+        return path if path.is_absolute() else REPO_ROOT / path
+
+    @property
+    def frontend_path(self) -> Path | None:
+        if not self.frontend_dist:
+            return None
+        path = Path(self.frontend_dist)
         return path if path.is_absolute() else REPO_ROOT / path
 
     @property
