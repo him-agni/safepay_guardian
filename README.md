@@ -4,10 +4,12 @@
 
 ![License: MIT](https://img.shields.io/badge/license-MIT-blue)
 ![PayPal sandbox only](https://img.shields.io/badge/PayPal-sandbox%20only-orange)
-![Backend tests](https://img.shields.io/badge/backend%20tests-206%20passing-brightgreen)
-![Frontend tests](https://img.shields.io/badge/frontend%20tests-75%20passing-brightgreen)
+![Backend tests](https://img.shields.io/badge/backend%20tests-230%20passing-brightgreen)
+![Frontend tests](https://img.shields.io/badge/frontend%20tests-80%20passing-brightgreen)
 
 > **Sandbox only: all money is PayPal sandbox test money.** Built for the PayPal AI Hackathon.
+
+**Try it live: [safepay-guardian-demo.onrender.com](https://safepay-guardian-demo.onrender.com/).** Six short scenarios, from an everyday gift to a scam that tries to tell the AI it is already approved. Play the sender and the guardian in one browser. This public demo uses a simulated PayPal and stored AI answers, so it needs no keys; your payments are private to your browser and cleared after an hour. It runs on a free server that sleeps when idle, so **the first visit can take 30-50 seconds** to wake it. The same flow on the real PayPal sandbox is recorded in the [test log](test-runs/LOG.md).
 
 ![SafePay Guardian home page: a shield that follows the cursor and a looping story of a scam payment going on hold](docs/images/hero.png)
 
@@ -369,8 +371,8 @@ Full tables and every case: [eval/results.md](eval/results.md) and [eval/results
 
 | What | Command | Result |
 |---|---|---|
-| Backend: state machine, PayPal client, risk engine, hardening | `cd backend && ../.venv/Scripts/python -m pytest -q` | **206 passing**, offline |
-| Frontend: unit tests | `cd frontend && npm test` | **75 passing** |
+| Backend: state machine, PayPal client, risk engine, hardening | `cd backend && ../.venv/Scripts/python -m pytest -q` | **230 passing**, offline |
+| Frontend: unit tests | `cd frontend && npm test` | **80 passing** |
 | Frontend: type-check and production build | `npm run build` | clean |
 | Frontend: lint | `npx oxlint src` | clean |
 | Real PayPal sandbox, every lane | `scripts/api_smoke.py` | every lane passed; each authorization read back from PayPal (CAPTURED or VOIDED as expected) |
@@ -395,7 +397,7 @@ The safety tests run against an in-process fake PayPal with fault injection (los
 ```text
 backend/app/   state.py (state machine)  paypal.py (real + fake PayPal)  risk/ (rules, AI, grounding, patterns)
                main.py (API)  db.py  ratelimit.py  activity_query.py  demo.py
-backend/tests/ 206 tests          frontend/src/  sender/  guardian/  home/  (React screens)
+backend/tests/ 230 tests          frontend/src/  sender/  guardian/  home/  (React screens)
 eval/          cases, held-out cases, runner, results, stored AI replies
 demo/          scenarios.json, runbook, stored AI replies, the made-up screenshot
 scripts/       sandbox_gate  api_smoke  demo_rehearsal  reset_demo
