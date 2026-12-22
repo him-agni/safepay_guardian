@@ -105,6 +105,9 @@ class WorkspaceManager:
             space.last_seen = now
             return space.service
 
+    def exists(self, workspace_id: str) -> bool:
+        return workspace_id in self._spaces
+
     def __len__(self) -> int:
         return len(self._spaces)
 

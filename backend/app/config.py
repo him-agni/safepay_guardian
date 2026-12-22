@@ -70,6 +70,7 @@ class Settings(BaseSettings):
     workspace_dir: str = "data/workspaces"  # one folder per visitor; emptied when the server starts
     workspace_idle_seconds: float = Field(3600.0, gt=0)  # a workspace nobody has used for this long is deleted
     max_workspaces: int = Field(200, ge=1)
+    rate_limit_workspaces: int = Field(5, ge=0)  # new workspaces per minute per visitor address (0 = no limit)
     frontend_dist: str = ""  # serve the built frontend from this folder (one service, same origin, no CORS)
 
     @field_validator("sandbox_card_expiry")

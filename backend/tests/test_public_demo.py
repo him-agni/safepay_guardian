@@ -214,3 +214,66 @@ def test_every_scenario_matches_its_stored_reply_in_any_order_and_reaches_its_en
         app.state.workspaces.sweep_all()
         for sc, pid in played:
             assert client.get(f"/payments/{pid}").json()["status"] == sc["final"], sc["id"]
+
+
+# ---------------------------------------------------------------- hardening for a public server
+
+def _png(extra: bytes = b"") -> str:
+    import base64
+    return base64.b64encode(b"\x89PNG\r\n\x1a\n" + b"\x00" * 64 + extra).decode()
+
+
+def test_only_the_demo_screenshot_is_accepted_and_nothing_else_is_stored(tmp_path):
+    app = demo_app(tmp_path)
+    with TestClient(app) as client:
+        resp = client.post("/screenshots", json={"image_base64": _png(b"someone else's picture"),
+                                                 "mime_type": "image/png"})
+        assert resp.status_code == 422 and "only the demo screenshot" in resp.json()["message"]
+        uploads = [p for p in (tmp_path / "workspaces").rglob("*") if p.parent.name == "uploads"]
+        assert uploads == []
+
+
+def test_local_mode_still_accepts_any_screenshot(tmp_path):
+    with TestClient(create_app(make_settings(tmp_path), gateway=FakePayPal(), assessor=FixedAssessor())) as client:
+        resp = client.post("/screenshots", json={"image_base64": _png(b"x"), "mime_type": "image/png"})
+        assert resp.status_code == 200
+
+
+def test_an_unstored_activity_question_explains_the_live_ai_is_off(tmp_path):
+    from app.risk.engine import build_assessor
+
+    settings = demo_settings(tmp_path, ai_provider="replay", ai_cache_dir="demo/ai-cache")
+    with TestClient(create_app(settings, gateway=FakePayPal(), assessor=build_assessor(settings))) as client:
+        columns = [{"id": "level", "label": "Risk", "type": "enum", "values": ["low", "medium", "high"]}]
+        resp = client.post("/activity/ask", json={"question": "payments to my cousin last spring", "columns": columns})
+        assert "only the example questions" in resp.json()["error"]
+
+
+def test_one_address_cannot_make_workspaces_without_limit(tmp_path):
+    app = demo_app(tmp_path, rate_limit_workspaces=2)
+    clients = [TestClient(app) for _ in range(3)]
+    try:
+        assert clients[0].get("/payments").status_code == 200
+        assert clients[1].get("/payments").status_code == 200
+        blocked = clients[2].get("/payments")
+        assert blocked.status_code == 429 and "Retry-After" in blocked.headers
+        assert clients[0].get("/payments").status_code == 200  # an existing workspace is never limited
+        assert len(app.state.workspaces) == 2
+    finally:
+        for c in clients:
+            c.close()
+
+
+def test_browser_headers_and_caching_when_serving_the_frontend(tmp_path):
+    dist = tmp_path / "dist"
+    (dist / "assets").mkdir(parents=True)
+    (dist / "index.html").write_text("<!doctype html><title>SafePay</title>", encoding="utf-8")
+    (dist / "assets" / "app-abc123.js").write_text("console.log(1)", encoding="utf-8")
+    with TestClient(demo_app(tmp_path, frontend_dist=str(dist))) as client:
+        page = client.get("/")
+        assert page.headers["cache-control"] == "no-cache"
+        assert page.headers["x-frame-options"] == "DENY"
+        asset = client.get("/assets/app-abc123.js")
+        assert asset.headers["cache-control"] == "public, max-age=31536000, immutable"
+        api = client.get("/api/health")
+        assert api.headers["x-content-type-options"] == "nosniff"

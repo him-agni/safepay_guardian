@@ -114,6 +114,7 @@ def create_app(
         "screenshots": settings.rate_limit_screenshots,
         "ai_checks": settings.rate_limit_ai_checks,
         "messages": settings.rate_limit_messages,
+        "workspaces": settings.rate_limit_workspaces,
     })
 
     async def sweeper() -> None:
@@ -141,7 +142,28 @@ def create_app(
     app.add_middleware(BodySizeLimit)
 
     def get_service(request: Request) -> PaymentService:
-        return workspaces.get(request.state.workspace) if workspaces is not None else service
+        if workspaces is None:
+            return service
+        if not workspaces.exists(request.state.workspace):
+            # Making a workspace costs a database: limit how fast one address can make them, so a script cannot
+            # fill the demo and lock real visitors out.
+            limiter.check("workspaces", request.client.host if request.client else "unknown")
+        return workspaces.get(request.state.workspace)
+
+    if settings.frontend_path:
+        @app.middleware("http")
+        async def browser_headers(request: Request, call_next):
+            """Standard protections for a public site, and long caching for the frontend's fingerprinted files."""
+            response = await call_next(request)
+            response.headers.setdefault("X-Content-Type-Options", "nosniff")
+            response.headers.setdefault("X-Frame-Options", "DENY")
+            response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+            path = request.url.path
+            if path.startswith("/assets/") and response.status_code == 200:
+                response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+            elif path in ("/", "/index.html"):
+                response.headers["Cache-Control"] = "no-cache"
+            return response
 
     if workspaces is not None:
         @app.middleware("http")
@@ -234,6 +256,10 @@ def create_app(
     def ask_activity(body: activity_query.AskRequest, svc: PaymentService = Depends(get_service)) -> dict:
         """Turn a plain-English question into validated filters for the activity grid (read-only)."""
         result = activity_query.ask(ai_provider, body, date.today())
+        if settings.public_demo and result.error and not result.cached:
+            # No stored reply for this question, and the public demo has no live AI: say so plainly.
+            result.error = ("In this public demo the live AI is off, so only the example questions can be answered. "
+                            "Please use the filters or preset views for anything else.")
         svc._event(None, "guardian", "activity.asked", {
             "question": body.question, "filters": len(result.filters), "ignored": len(result.ignored),
             "error": result.error is not None, "cached": result.cached, "latency_ms": result.latency_ms,

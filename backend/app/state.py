@@ -38,7 +38,7 @@ from pathlib import Path
 from typing import Callable, Iterator, TypeVar
 
 from . import db
-from .config import Settings
+from .config import REPO_ROOT, Settings
 from .paypal import (CAPTURE_DONE, CAPTURE_REJECTED, USABLE_AUTH_STATUSES, GatewayError, PaymentGateway,
                      format_amount, request_id)
 from .risk import ai as ai_mod
@@ -244,6 +244,19 @@ def _conflict_reason(row: sqlite3.Row) -> str:
 # --------------------------------------------------------------------------------------
 # Service
 # --------------------------------------------------------------------------------------
+
+_DEMO_SCREENSHOTS: frozenset[str] | None = None
+
+
+def demo_screenshot_hashes() -> frozenset[str]:
+    """SHA-256 of each picture in demo/screenshots: the only screenshots the public demo accepts."""
+    global _DEMO_SCREENSHOTS
+    if _DEMO_SCREENSHOTS is None:
+        folder = REPO_ROOT / "demo" / "screenshots"
+        files = folder.iterdir() if folder.is_dir() else []
+        _DEMO_SCREENSHOTS = frozenset(hashlib.sha256(f.read_bytes()).hexdigest() for f in files if f.is_file())
+    return _DEMO_SCREENSHOTS
+
 
 class PaymentService:
     def __init__(self, settings: Settings, gateway: PaymentGateway, assessor: Assessor) -> None:
@@ -906,6 +919,11 @@ class PaymentService:
             raise Invalid(f"Please choose an image smaller than {self.settings.max_screenshot_bytes // 1_000_000} MB.")
         if not _looks_like(ext, data):
             raise Invalid("That file is not a PNG, JPEG or WebP image.")
+        if self.settings.public_demo and hashlib.sha256(data).hexdigest() not in demo_screenshot_hashes():
+            # A public server stores nobody's pictures, and its live AI is off: only the demo's own screenshot,
+            # whose reading is stored, is accepted. Checked before anything is written.
+            raise Invalid("In this public demo only the demo screenshot can be read, because the live AI is off. "
+                          "Please paste the message as text instead.")
 
         screenshot_id = f"{hashlib.sha256(data).hexdigest()[:32]}.{ext}"
         folder = self.settings.upload_path
